@@ -44,7 +44,7 @@ public class UpdateDeveloperRequestDTO {
     @URL(message = "Please enter a valid URL")
     private String linkedInUrl;
 
-    @NotNull(message = "Years of experience is required")
+    /** Optional nullable column; supplied values must be 0-60, omitted/null clears it. */
     @Min(value = 0, message = "Years of experience cannot be negative")
     @Max(value = 60, message = "Years of experience cannot exceed 60")
     private Double yearsOfExperience;
