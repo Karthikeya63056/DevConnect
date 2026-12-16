@@ -73,4 +73,28 @@ public class ErrorResponseDTO {
         this.errors = errors;
     }
 
+    public int getStatus() {
+        return status;
+    }
+
+    public String getError() {
+        return error;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public String getPath() {
+        return path;
+    }
+
+    public LocalDateTime getTimestamp() {
+        return timestamp;
+    }
+
+    public Map<String, String> getErrors() {
+        return errors;
+    }
+
 }
