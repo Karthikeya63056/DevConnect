@@ -1,15 +1,23 @@
 package com.devconnect.DevConnect.controller;
 
-import com.devconnect.DevConnect.model.Project;
+import com.devconnect.DevConnect.dto.project.CreateProjectRequestDTO;
+import com.devconnect.DevConnect.dto.project.PatchProjectRequestDTO;
+import com.devconnect.DevConnect.dto.project.ProjectResponseDTO;
+import com.devconnect.DevConnect.dto.project.UpdateProjectRequestDTO;
 import com.devconnect.DevConnect.service.ProjectService;
-import jdk.javadoc.doclet.Reporter;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
+/**
+ * HTTP boundary for the Project module.
+ * Controllers only bind HTTP input, delegate to the service and pick the
+ * status code. Missing resources (404) are raised by the service and
+ * translated by GlobalExceptionHandler.
+ */
 @RestController
 @RequestMapping("/api/v1/projects")
 public class ProjectController {
@@ -20,86 +28,55 @@ public class ProjectController {
         this.projectService = projectService;
     }
 
-
+    /** List all projects. Returns 200 with [] when none exist. */
     @GetMapping
-    public ResponseEntity<List<Project>> getAllProjects() {
-
-        List<Project> projects = projectService.getAllProjects();
-
-        if(projects == null || projects.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(projects);
+    public List<ProjectResponseDTO> getAllProjects() {
+        return projectService.getAllProjects();
     }
 
+    /** Retrieve one project by ID. 404 if unknown. */
     @GetMapping("/{id}")
-    public ResponseEntity<Project> getProjectById(@PathVariable Long id) {
-        Project project = projectService.getProjectById(id);
-
-        if(project == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-
-        return ResponseEntity.ok(project);
+    public ProjectResponseDTO getProjectById(@PathVariable Long id) {
+        return projectService.getProjectById(id);
     }
 
+    /** Skill-based search. Returns 200 with [] when no project matches. */
     @GetMapping("/search")
-    public ResponseEntity<List<Project>> getProjectsBySkill(@RequestParam String skill) {
-        List<Project> projects = projectService.getProjectsBySkill(skill);
-
-        if(projects == null || projects.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-
-        return ResponseEntity.ok(projects);
+    public List<ProjectResponseDTO> getProjectsBySkill(@RequestParam String skill) {
+        return projectService.getProjectsBySkill(skill);
     }
 
+    /**
+     * Projects of one developer (owned or joined via ProjectMember).
+     * 404 if the developer ID itself does not exist; 200 with [] if it exists
+     * but has no projects.
+     */
     @GetMapping("/developers/{id}")
-    public ResponseEntity<List<Project>> getProjectsByDeveloperId(@PathVariable Long id) {
-        List<Project> projects = projectService.getProjectsByDeveloperId(id);
-
-        if(projects == null || projects.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-
-        return ResponseEntity.ok(projects);
+    public List<ProjectResponseDTO> getProjectsByDeveloperId(@PathVariable Long id) {
+        return projectService.getProjectsByDeveloperId(id);
     }
 
+    /** Create a project. 201 on success, 404 if ownerId or a skillId is unknown. */
     @PostMapping
-    public ResponseEntity<Project> createProject(@RequestBody Project project) {
-        Project newProject = projectService.createProject(project);
-
-        if(newProject == null) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
-        }
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(newProject);
+    public ResponseEntity<ProjectResponseDTO> createProject(
+            @Valid @RequestBody CreateProjectRequestDTO createProjectRequestDTO) {
+        ProjectResponseDTO created = projectService.createProject(createProjectRequestDTO);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
+    /** Full update (PUT). 200 on success, 404 if project, owner or a skill is unknown. */
     @PutMapping("/{id}")
-    public ResponseEntity<Project> replaceProject(@PathVariable Long id, @RequestBody Project project) {
-        Project updatedProject = projectService.replaceProject(id, project);
-
-        if(updatedProject == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-
-        return ResponseEntity.ok().body(updatedProject);
+    public ProjectResponseDTO replaceProject(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateProjectRequestDTO updateProjectRequestDTO) {
+        return projectService.replaceProject(id, updateProjectRequestDTO);
     }
 
+    /** Partial update (PATCH). Omitted / null fields stay unchanged. */
     @PatchMapping("/{id}")
-    public ResponseEntity<Project> updateProject(@PathVariable Long id,
-                                                 @RequestBody Map<String, Object> updatedValues) {
-        Project updatedProject = projectService.updateProject(id, updatedValues);
-
-        if(updatedProject == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-
-        return ResponseEntity.ok().body(updatedProject);
+    public ProjectResponseDTO updateProject(
+            @PathVariable Long id,
+            @Valid @RequestBody PatchProjectRequestDTO patchProjectRequestDTO) {
+        return projectService.updateProject(id, patchProjectRequestDTO);
     }
-
-
-
 }
