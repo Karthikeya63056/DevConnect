@@ -40,7 +40,7 @@ src/main/java/com/devconnect/DevConnect
 src/main/resources/    application.properties, data.sql (idempotent skill seed)
 src/test/              DevConnectApiTests (HTTP integration tests), application-test.properties (H2)
 postman/               DevConnect-Lab01.postman_collection.json (43 requests, self-checking)
-scripts/               verify-api.ps1 (HTTP regression script used for the checks below)
+scripts/               run-local.ps1 (one-command local start), verify-api.ps1 (HTTP regression script)
 sql/                   create-database.sql
 ```
 
@@ -66,7 +66,16 @@ CREATE DATABASE devconnecta OWNER devconnect_a;
 e.g. `psql -U postgres -f sql/create-database.sql` (edit the placeholder first), or run the two
 statements in pgAdmin. Then use the same password as `DB_PASSWORD`.
 
-**Start the application (PowerShell):**
+**Start with one command (PowerShell, from the repo root):**
+
+```powershell
+.\scripts\run-local.ps1
+```
+
+It fills the default `DB_USERNAME` / `DB_URL`, prompts for `DB_PASSWORD` with hidden input when
+`$env:DB_PASSWORD` is not already set, and runs `mvnw.cmd spring-boot:run`.
+
+**Or start manually (PowerShell):**
 
 ```powershell
 $env:DB_USERNAME = "devconnect_a"
