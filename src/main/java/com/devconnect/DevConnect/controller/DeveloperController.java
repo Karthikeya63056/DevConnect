@@ -2,7 +2,8 @@ package com.devconnect.DevConnect.controller;
 
 import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequestDTO;
 import com.devconnect.DevConnect.dto.developer.DeveloperResponseDTO;
-import com.devconnect.DevConnect.model.Developer;
+import com.devconnect.DevConnect.dto.developer.PatchDeveloperRequestDTO;
+import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequestDTO;
 import com.devconnect.DevConnect.service.DeveloperService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -10,64 +11,62 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
-@RequestMapping("/api/v1/developers")
+/**
+ * HTTP boundary for the Developer module.
+ * Controllers only bind HTTP input, delegate to the service and pick the
+ * status code. Missing resources (404) and duplicates (409) are raised by the
+ * service and translated by GlobalExceptionHandler.
+ */
 @RestController
+@RequestMapping("/api/v1/developers")
 public class DeveloperController {
 
-    DeveloperService developerService;
+    private final DeveloperService developerService;
 
     public DeveloperController(DeveloperService developerService) {
         this.developerService = developerService;
     }
 
+    /** List all developers. Returns 200 with [] when none exist. */
     @GetMapping
-    public ResponseEntity<List<Developer>> getDevelopers() {
-        List<Developer> allDevelopers = developerService.getAllDevelopers();
-
-        if(allDevelopers == null || allDevelopers.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(allDevelopers);
+    public List<DeveloperResponseDTO> getDevelopers() {
+        return developerService.getAllDevelopers();
     }
 
+    /** Retrieve one developer by ID. 404 if unknown. */
     @GetMapping("/{id}")
-    public ResponseEntity<DeveloperResponseDTO> getDeveloperById(@PathVariable Long id) {
-        DeveloperResponseDTO developer = developerService.getDeveloperById(id);
-
-        if(developer == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(developer);
+    public DeveloperResponseDTO getDeveloperById(@PathVariable Long id) {
+        return developerService.getDeveloperById(id);
     }
 
+    /** Skill-based search. Returns 200 with [] when no developer matches. */
     @GetMapping("/search")
-    public ResponseEntity<List<Developer>> getDeveloperBySkill(
-            @RequestParam String skill,
-            @RequestParam(required = false) String name,
-            @RequestParam(defaultValue = "10") int count) {
-
-        List<Developer> developers = developerService.getDevelopersBySkill(skill);
-        if(developers == null || developers.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(developers);
+    public List<DeveloperResponseDTO> getDevelopersBySkill(@RequestParam String skill) {
+        return developerService.getDevelopersBySkill(skill);
     }
 
+    /** Create a developer. 201 on success, 409 on duplicate email or phone. */
     @PostMapping
     public ResponseEntity<DeveloperResponseDTO> createDeveloper(
             @Valid @RequestBody CreateDeveloperRequestDTO createDeveloperRequestDTO) {
+        DeveloperResponseDTO created = developerService.createDeveloper(createDeveloperRequestDTO);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
 
-        DeveloperResponseDTO response = developerService.createDeveloper(createDeveloperRequestDTO);
+    /** Full update (PUT). 200 on success, 404 if unknown, 409 on duplicate email or phone. */
+    @PutMapping("/{id}")
+    public DeveloperResponseDTO replaceDeveloper(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateDeveloperRequestDTO updateDeveloperRequestDTO) {
+        return developerService.replaceDeveloper(id, updateDeveloperRequestDTO);
+    }
 
-        if(response == null) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).build();
-        }
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    /** Partial update (PATCH). Omitted / null fields stay unchanged. */
+    @PatchMapping("/{id}")
+    public DeveloperResponseDTO updateDeveloper(
+            @PathVariable Long id,
+            @Valid @RequestBody PatchDeveloperRequestDTO patchDeveloperRequestDTO) {
+        return developerService.updateDeveloper(id, patchDeveloperRequestDTO);
     }
 }
