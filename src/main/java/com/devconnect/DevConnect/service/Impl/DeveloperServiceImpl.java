@@ -28,12 +28,12 @@ public class DeveloperServiceImpl implements DeveloperService {
 
     @Override
     public DeveloperResponseDTO getDeveloperById(Long developerId) {
-        Optional<Developer> developer =  developerRepository.findById(developerId)
+        Developer developer = developerRepository.findById(developerId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Developer", "id", developerId
                 ));
 
-        return DeveloperResponseDTO.from(developer.get());
+        return DeveloperResponseDTO.from(developer);
     }
 
     @Override

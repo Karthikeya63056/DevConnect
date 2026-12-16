@@ -34,14 +34,14 @@ public class DeveloperController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Developer> getDeveloperById(@PathVariable Long id) {
-        Optional<Developer> developer = developerService.getDeveloperById(id);
+    public ResponseEntity<DeveloperResponseDTO> getDeveloperById(@PathVariable Long id) {
+        DeveloperResponseDTO developer = developerService.getDeveloperById(id);
 
-        if(developer.isEmpty()) {
+        if(developer == null) {
             return ResponseEntity.notFound().build();
         }
 
-        return ResponseEntity.ok(developer.get());
+        return ResponseEntity.ok(developer);
     }
 
     @GetMapping("/search")
