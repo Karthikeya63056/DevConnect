@@ -36,7 +36,13 @@ public class Project {
     @Column(name = "github_url")
     private String githubUrl;
 
-    @OneToMany(mappedBy = "project", cascade = CascadeType.ALL)
+    /**
+     * Membership rows. orphanRemoval=true makes removing a ProjectMember from
+     * this list delete the row when the project is flushed, so replacing the
+     * membership list through PUT / PATCH really removes memberships that are
+     * no longer requested.
+     */
+    @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonIgnore
     private List<ProjectMember> members = new ArrayList<>();
 

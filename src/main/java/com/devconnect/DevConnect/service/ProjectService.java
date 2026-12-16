@@ -24,9 +24,16 @@ public interface ProjectService {
 
     ProjectResponseDTO createProject(CreateProjectRequestDTO createProjectRequestDTO);
 
-    /** PUT: full replacement of the editable fields and tech stack. */
+    /**
+     * PUT: full replacement of the editable fields, tech stack and memberships.
+     * Omitted githubUrl, skillIds and members are cleared.
+     */
     ProjectResponseDTO replaceProject(Long id, UpdateProjectRequestDTO updateProjectRequestDTO);
 
-    /** PATCH: only non-null (supplied) fields are applied; null means "unchanged". */
+    /**
+     * PATCH: presence-aware partial update. Omitted fields are unchanged;
+     * explicit null clears githubUrl and is rejected for required fields,
+     * skillIds and members. A supplied members list replaces all memberships.
+     */
     ProjectResponseDTO updateProject(Long id, PatchProjectRequestDTO patchProjectRequestDTO);
 }
