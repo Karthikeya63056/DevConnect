@@ -5,9 +5,18 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8080" },
-    { "key": "developerId", "value": "1" },
-    { "key": "projectId", "value": "1" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "developerId",
+      "value": "1"
+    },
+    {
+      "key": "projectId",
+      "value": "1"
+    }
   ],
   "item": [
     {
@@ -61,13 +70,22 @@
           "name": "Create developer (201)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/developers",
-            "description": "Expected 201. Captures the generated id into {{developerId}}. Uses skills 1 (Java), 4 (PostgreSQL), 5 (Spring Boot).",
+            "description": "Expected 201 with a Location header pointing at the new resource. Captures the generated id into {{developerId}}. Uses skills 1 (Java), 4 (PostgreSQL), 5 (Spring Boot). Omitting the nullable fields (githubUrl, linkedInUrl, yearsOfExperience) or skillIds is allowed.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Aarav Sharma\",\n  \"email\": \"aarav.sharma@example.com\",\n  \"phoneNumber\": \"+919876543210\",\n  \"bio\": \"Backend developer focused on Spring Boot and PostgreSQL.\",\n  \"githubUrl\": \"https://github.com/aarav-sharma\",\n  \"linkedInUrl\": \"https://www.linkedin.com/in/aarav-sharma\",\n  \"yearsOfExperience\": 3.5,\n  \"skillIds\": [1, 4, 5]\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -80,7 +98,8 @@
                   "const body = pm.response.json();",
                   "pm.test('server-controlled fields present', () => { pm.expect(body.id).to.be.a('number'); pm.expect(body.createdAt).to.be.a('string'); pm.expect(body.updatedAt).to.be.a('string'); });",
                   "pm.test('skills mapped as summaries', () => { pm.expect(body.skills.length).to.eql(3); pm.expect(body.skills[0]).to.have.property('name'); pm.expect(body.skills[0]).to.not.have.property('developers'); });",
-                  "pm.collectionVariables.set('developerId', body.id);"
+                  "pm.collectionVariables.set('developerId', body.id);",
+                  "pm.test('Location header points at new resource', () => pm.expect(pm.response.headers.get('Location')).to.eql('/api/v1/developers/' + body.id));"
                 ]
               }
             }
@@ -90,13 +109,22 @@
           "name": "Create duplicate developer (409)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/developers",
             "description": "Expected 409 Conflict - same email as the developer created above.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Duplicate Email\",\n  \"email\": \"aarav.sharma@example.com\",\n  \"phoneNumber\": \"+919999999999\",\n  \"bio\": \"Should be rejected.\",\n  \"yearsOfExperience\": 1.0,\n  \"skillIds\": []\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -115,13 +143,22 @@
           "name": "Create duplicate phone (409)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/developers",
             "description": "Expected 409 Conflict - same phone number as the developer created above.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Duplicate Phone\",\n  \"email\": \"duplicate.phone@example.com\",\n  \"phoneNumber\": \"+919876543210\",\n  \"bio\": \"Should be rejected.\",\n  \"yearsOfExperience\": 1.0,\n  \"skillIds\": []\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -140,13 +177,22 @@
           "name": "Create second developer (for uniqueness checks)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/developers",
             "description": "Expected 201. A second developer with different email/phone and skill 2 (Python), used to verify PATCH/PUT conflict handling.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Meera Iyer\",\n  \"email\": \"meera.iyer@example.com\",\n  \"phoneNumber\": \"+919812345678\",\n  \"bio\": \"Frontend engineer exploring full-stack work.\",\n  \"yearsOfExperience\": 2.0,\n  \"skillIds\": [2, 6]\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -225,13 +271,22 @@
           "name": "Full update developer - PUT (200)",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/developers/{{developerId}}",
             "description": "Expected 200. Replaces every editable field; skillIds [1, 8] replaces the previous [1, 4, 5] (no duplicates).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Aarav Sharma\",\n  \"email\": \"aarav.sharma@example.com\",\n  \"phoneNumber\": \"+919876543210\",\n  \"bio\": \"Backend developer. Now also writing Dockerfiles.\",\n  \"githubUrl\": \"https://github.com/aarav-sharma\",\n  \"linkedInUrl\": \"https://www.linkedin.com/in/aarav-sharma\",\n  \"yearsOfExperience\": 4.0,\n  \"skillIds\": [1, 8]\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -252,13 +307,22 @@
           "name": "Full update developer with taken email (409)",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/developers/{{developerId}}",
             "description": "Expected 409 - tries to take the second developer's email.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Aarav Sharma\",\n  \"email\": \"meera.iyer@example.com\",\n  \"phoneNumber\": \"+919876543210\",\n  \"bio\": \"Conflicting email.\",\n  \"yearsOfExperience\": 4.0,\n  \"skillIds\": [1]\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -277,13 +341,22 @@
           "name": "Partial update developer - PATCH (200)",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/developers/{{developerId}}",
-            "description": "Expected 200. Sends only bio and yearsOfExperience; name, email, phone, URLs and skills must stay unchanged.",
+            "description": "Expected 200. Sends only bio and yearsOfExperience; name, email, phone, URLs and skills must stay unchanged. Omitted fields are never touched by PATCH.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"bio\": \"Backend developer who also automates deployments.\",\n  \"yearsOfExperience\": 4.5\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -305,13 +378,22 @@
           "name": "Partial update developer - PATCH replacing skills only (200)",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/developers/{{developerId}}",
-            "description": "Expected 200. skillIds [1, 4, 5] replaces the set; other fields stay unchanged.",
+            "description": "Expected 200. skillIds [1, 4, 5] replaces the set; other fields stay unchanged. Duplicate IDs inside skillIds are rejected with 400.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"skillIds\": [1, 4, 5]\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -329,16 +411,131 @@
           ]
         },
         {
+          "name": "Explicit null clears optional developer fields (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}",
+            "description": "Expected 200. PATCH distinguishes an omitted field from an explicit JSON null: githubUrl, linkedInUrl and yearsOfExperience are nullable, so sending null clears them while name, email and skills stay unchanged.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"githubUrl\": null,\n  \"linkedInUrl\": null,\n  \"yearsOfExperience\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('optional fields cleared', () => { pm.expect(b.githubUrl).to.eql(null); pm.expect(b.linkedinUrl).to.eql(null); pm.expect(b.yearsOfExperience).to.eql(null); });",
+                  "pm.test('other fields untouched', () => { pm.expect(b.name).to.eql('Aarav Sharma'); pm.expect(b.email).to.eql('aarav.sharma@example.com'); pm.expect(b.skills.map(s => s.name)).to.have.members(['Java', 'PostgreSQL', 'Spring Boot']); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Explicit null required developer field rejected (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}",
+            "description": "Expected 400. name is required, so an explicit null rejects the whole request (the bio in the same body is not applied either).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"must not be applied\",\n  \"name\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('error body', () => pm.expect(pm.response.json().status).to.eql(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown request field rejected (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}",
+            "description": "Expected 400. Unknown properties are rejected (fail-on-unknown-properties) instead of silently ignored, and server-managed fields such as id or createdAt are likewise not accepted.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nickname\": \"Aarav\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Partial update unknown developer (404)",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/developers/999999",
             "description": "Expected 404.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"bio\": \"Nobody.\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -402,13 +599,22 @@
           "name": "Create project (201)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/projects",
-            "description": "Expected 201. Owner is {{developerId}} (Aarav), skills 1, 4, 5. Captures projectId.",
+            "description": "Expected 201 with a Location header pointing at the new resource. Owner is {{developerId}} (Aarav), skills 1, 4, 5. Captures projectId. Omitted members means no memberships.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"projectTitle\": \"DevConnect API\",\n  \"description\": \"Developer collaboration platform backend.\",\n  \"githubUrl\": \"https://github.com/aarav-sharma/devconnect-api\",\n  \"ownerId\": {{developerId}},\n  \"skillIds\": [1, 4, 5]\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -421,7 +627,8 @@
                   "const b = pm.response.json();",
                   "pm.test('owner is a bounded summary', () => { pm.expect(b.owner).to.have.property('id'); pm.expect(b.owner).to.have.property('name'); pm.expect(b.owner).to.not.have.property('email'); });",
                   "pm.test('tech stack mapped', () => pm.expect(b.techStack.length).to.eql(3));",
-                  "pm.collectionVariables.set('projectId', b.projectId);"
+                  "pm.collectionVariables.set('projectId', b.projectId);",
+                  "pm.test('Location header points at new resource', () => pm.expect(pm.response.headers.get('Location')).to.eql('/api/v1/projects/' + b.projectId));"
                 ]
               }
             }
@@ -431,13 +638,22 @@
           "name": "Create second project for same owner (201)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/projects",
             "description": "Expected 201. Used to verify projects-by-developer and that count reflects ownership.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"projectTitle\": \"DevConnect CLI\",\n  \"description\": \"Command line client for DevConnect.\",\n  \"ownerId\": {{developerId}},\n  \"skillIds\": [2]\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -456,13 +672,22 @@
           "name": "Create project with unknown owner (404)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/projects",
             "description": "Expected 404 - ownerId 999999 does not exist.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"projectTitle\": \"Orphan Project\",\n  \"description\": \"Should be rejected.\",\n  \"ownerId\": 999999,\n  \"skillIds\": [1]\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -481,13 +706,22 @@
           "name": "Create project with unknown skill (404)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/projects",
-            "description": "Expected 404 - skillId 999999 does not exist. Also covers duplicate skillIds being collapsed.",
+            "description": "Expected 404 - skillId 999999 does not exist. The whole request is rejected and nothing is saved.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"projectTitle\": \"Bad Skill Project\",\n  \"description\": \"Should be rejected.\",\n  \"ownerId\": {{developerId}},\n  \"skillIds\": [1, 999999]\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -536,7 +770,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('200 OK', () => pm.response.to.have.status(200));",
-                  "pm.test('no entity graph leaks', () => { const b = pm.response.json(); pm.expect(b).to.not.have.property('members'); });"
+                  "pm.test('members are bounded summaries, no entity graph leaks', () => { const b = pm.response.json(); pm.expect(b.members).to.be.an('array'); pm.expect(b.memberCount).to.eql(b.members.length); b.members.forEach(m => { pm.expect(m).to.have.all.keys('developerId', 'name', 'role', 'joinedAt'); }); });"
                 ]
               }
             }
@@ -565,13 +799,22 @@
           "name": "Full update project - PUT (200)",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
-            "description": "Expected 200. Replaces all editable fields; skillIds [1, 8] replaces the previous tech stack (no duplicates).",
+            "description": "Expected 200. Replaces all editable fields; skillIds [1, 8] replaces the previous tech stack. Omitted members clears the membership list (full replacement).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"projectTitle\": \"DevConnect API v1\",\n  \"description\": \"Developer collaboration platform backend, now containerised.\",\n  \"githubUrl\": \"https://github.com/aarav-sharma/devconnect-api\",\n  \"ownerId\": {{developerId}},\n  \"skillIds\": [1, 8]\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -593,13 +836,22 @@
           "name": "Partial update project - PATCH (200)",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
             "description": "Expected 200. Sends only description; title, githubUrl, owner and techStack must stay unchanged.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"description\": \"Backend for DevConnect, with Docker support.\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -621,13 +873,22 @@
           "name": "Partial update project - PATCH changing owner (200)",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
             "description": "Expected 200. Changes ownerId to 2 (Meera). Demonstrates relationship resolved through DeveloperRepository.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"ownerId\": 2\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -647,13 +908,22 @@
           "name": "Partial update project - restore owner (200)",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
             "description": "Expected 200. Restores ownerId to {{developerId}} so later checks stay deterministic.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"ownerId\": {{developerId}}\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -669,16 +939,278 @@
           ]
         },
         {
+          "name": "Members replace membership list (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+            "description": "Expected 200. members: [{ developerId, role }] replaces the whole list. Adds Meera (2) as CONTRIBUTOR and Aarav ({{developerId}}) as MENTOR; each returned summary is bounded { developerId, name, role, joinedAt } and is never an entity graph.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"members\": [\n    { \"developerId\": 2, \"role\": \"CONTRIBUTOR\" },\n    { \"developerId\": {{developerId}}, \"role\": \"MENTOR\" }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "const meera = b.members.find(m => m.developerId === 2);",
+                  "pm.test('members added and counted', () => { pm.expect(b.memberCount).to.eql(2); pm.expect(b.members.length).to.eql(2); });",
+                  "pm.test('member summaries are bounded', () => { b.members.forEach(m => pm.expect(m).to.have.all.keys('developerId', 'name', 'role', 'joinedAt')); });",
+                  "pm.test('roles and names returned', () => { pm.expect(meera.name).to.eql('Meera Iyer'); pm.expect(meera.role).to.eql('CONTRIBUTOR'); pm.expect(meera.joinedAt).to.be.a('string'); });",
+                  "pm.collectionVariables.set('meeraJoinedAt', meera.joinedAt);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Member role change keeps joinedAt (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+            "description": "Expected 200. Changing a member's role updates the existing ProjectMember row, keeping the original joinedAt captured in the previous request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"members\": [\n    { \"developerId\": 2, \"role\": \"ADMIN\" },\n    { \"developerId\": {{developerId}}, \"role\": \"MENTOR\" }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "const meera = b.members.find(m => m.developerId === 2);",
+                  "pm.test('role updated', () => pm.expect(meera.role).to.eql('ADMIN'));",
+                  "pm.test('joinedAt preserved across role change', () => pm.expect(meera.joinedAt).to.eql(pm.collectionVariables.get('meeraJoinedAt')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate member rejected (409)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+            "description": "Expected 409. The same developerId appears twice in the members list.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"members\": [\n    { \"developerId\": 2, \"role\": \"ADMIN\" },\n    { \"developerId\": 2, \"role\": \"MENTOR\" }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown member developer rejected (404)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+            "description": "Expected 404. developerId 999999 does not exist; the whole request is rejected and memberships stay unchanged.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"members\": [\n    { \"developerId\": 999999, \"role\": \"ADMIN\" }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Explicit null clears project githubUrl (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+            "description": "Expected 200. githubUrl is the project's optional nullable field: explicit null clears it while title, techStack and members stay unchanged.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"githubUrl\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('githubUrl cleared', () => pm.expect(b.githubUrl).to.eql(null));",
+                  "pm.test('other fields untouched', () => { pm.expect(b.projectTitle).to.eql('DevConnect API v1'); pm.expect(b.techStack.map(s => s.name)).to.have.members(['Docker', 'Java']); pm.expect(b.memberCount).to.eql(2); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Explicit null project members rejected (400)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+            "description": "Expected 400. An explicit null for members is rejected; send [] to remove every membership.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"members\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Empty members array clears memberships (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}",
+            "description": "Expected 200. An empty members array removes every membership row (memberCount 0).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"members\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('memberships cleared', () => { pm.expect(b.members).to.eql([]); pm.expect(b.memberCount).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Partial update unknown project (404)",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/projects/999999",
             "description": "Expected 404.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"projectTitle\": \"Nobody's project\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
