@@ -24,6 +24,10 @@ public interface DeveloperService {
     /** PUT: full replacement of the editable fields and skill set. */
     DeveloperResponseDTO replaceDeveloper(Long developerId, UpdateDeveloperRequestDTO updateDeveloperRequestDTO);
 
-    /** PATCH: only non-null (supplied) fields are applied; null means "unchanged". */
+    /**
+     * PATCH: presence-aware partial update. Omitted fields are unchanged;
+     * explicit null clears optional nullable fields (githubUrl, linkedInUrl,
+     * yearsOfExperience) and is rejected for required fields / skillIds.
+     */
     DeveloperResponseDTO updateDeveloper(Long developerId, PatchDeveloperRequestDTO patchDeveloperRequestDTO);
 }
