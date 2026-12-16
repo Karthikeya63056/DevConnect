@@ -27,7 +27,7 @@ public class Project {
             joinColumns = @JoinColumn(name = "project_id"),
             inverseJoinColumns = @JoinColumn(name = "skill_id")
     )
-    private List<Skill> techStack;
+    private List<Skill> techStack = new ArrayList<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", nullable = false)
@@ -38,7 +38,7 @@ public class Project {
 
     @OneToMany(mappedBy = "project", cascade = CascadeType.ALL)
     @JsonIgnore
-    private List<ProjectMember> members;
+    private List<ProjectMember> members = new ArrayList<>();
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -79,12 +79,19 @@ public class Project {
         return techStack;
     }
 
+    /**
+     * Full replacement of the tech stack.
+     * The starter appended to the existing list, which duplicated every skill
+     * on each PUT / PATCH. Updates must replace, not accumulate.
+     */
     public void setTechStack(List<Skill> techStack) {
         if(this.techStack == null){
             this.techStack = new ArrayList<>();
         }
-
-        this.techStack.addAll(techStack);
+        this.techStack.clear();
+        if(techStack != null){
+            this.techStack.addAll(techStack);
+        }
     }
 
     public Developer getOwner() {

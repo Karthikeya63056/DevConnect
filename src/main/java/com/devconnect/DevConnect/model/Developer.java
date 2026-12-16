@@ -45,7 +45,7 @@ public class Developer {
             joinColumns = @JoinColumn(name = "developer_id"),
             inverseJoinColumns = @JoinColumn(name = "skill_id")
     )
-    private List<Skill> skills;
+    private List<Skill> skills = new ArrayList<>();
 
     @Column(name = "linkedin_url")
     private String linkedInURL;
@@ -64,11 +64,11 @@ public class Developer {
 
     @OneToMany(mappedBy = "developer", fetch =  FetchType.LAZY)
     @JsonIgnore
-    private List<ProjectMember> projectsEnrolled;
+    private List<ProjectMember> projectsEnrolled = new ArrayList<>();
 
     @OneToMany(mappedBy = "owner", fetch =  FetchType.LAZY)
     @JsonIgnore
-    private List<Project> projectsOwned;
+    private List<Project> projectsOwned = new ArrayList<>();
 
     @Column(name = "years_of_experience")
     private Double yearsOfExperience;
@@ -141,6 +141,21 @@ public class Developer {
         this.skills.addAll(skills);
     }
 
+    /**
+     * Full replacement of the developer's skills.
+     * Used by PUT / PATCH so a repeated update does not append duplicates
+     * (the old addSkills(...) behaviour).
+     */
+    public void setSkills(List<Skill> skills) {
+        if(this.skills == null) {
+            this.skills = new ArrayList<>();
+        }
+        this.skills.clear();
+        if(skills != null) {
+            this.skills.addAll(skills);
+        }
+    }
+
     public void addSkill(Skill skill) {
         if(this.skills == null) {
             this.skills = new ArrayList<>();
@@ -202,6 +217,8 @@ public class Developer {
     }
 
     public int getActiveProjectCount() {
-        return projectsOwned.size();
+        // Guard against an uninitialised collection: a brand new (not yet
+        // flushed) Developer has no projectsOwned list attached by Hibernate.
+        return projectsOwned == null ? 0 : projectsOwned.size();
     }
 }
