@@ -5,14 +5,15 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.hibernate.validator.constraints.URL;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Request body for PUT /api/v1/projects/{id} — full replacement.
+ * Request body for PUT /api/v1/projects/{id} - full replacement.
  *
  * All editable fields are sent. Nullable fields (githubUrl) are written as
- * sent, so omitting it CLEARS it. skillIds replaces the whole tech stack;
- * omitting skillIds clears it.
+ * sent, so omitting it CLEARS it. skillIds and members replace the whole
+ * collections; omitting them clears them.
  */
 public class UpdateProjectRequestDTO {
 
@@ -32,6 +33,12 @@ public class UpdateProjectRequestDTO {
 
     /** Replaces the whole tech stack. Null / empty clears it. */
     private List<Long> skillIds;
+
+    /**
+     * Replaces the whole membership list. Omitted means "no members".
+     * An explicit null is rejected - send [] to remove all members.
+     */
+    private List<ProjectMemberRequestDTO> members = new ArrayList<>();
 
     public UpdateProjectRequestDTO() {}
 
@@ -73,5 +80,13 @@ public class UpdateProjectRequestDTO {
 
     public void setSkillIds(List<Long> skillIds) {
         this.skillIds = skillIds;
+    }
+
+    public List<ProjectMemberRequestDTO> getMembers() {
+        return members;
+    }
+
+    public void setMembers(List<ProjectMemberRequestDTO> members) {
+        this.members = members;
     }
 }

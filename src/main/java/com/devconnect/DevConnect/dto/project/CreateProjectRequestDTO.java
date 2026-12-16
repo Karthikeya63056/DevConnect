@@ -5,12 +5,14 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.hibernate.validator.constraints.URL;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Request body for POST /api/v1/projects.
- * Relationships are referenced by ID (ownerId, skillIds) — never by embedding
- * entities. Server-managed values (projectId, createdAt) are absent.
+ * Relationships are referenced by ID (ownerId, skillIds, members[].developerId)
+ * - never by embedding entities. Server-managed values (projectId, createdAt)
+ * are absent.
  */
 public class CreateProjectRequestDTO {
 
@@ -30,6 +32,13 @@ public class CreateProjectRequestDTO {
 
     /** Optional skill IDs from GET /api/v1/skills; unknown IDs yield 404. */
     private List<Long> skillIds;
+
+    /**
+     * Optional memberships. Omitted means "no members"; each entry needs an
+     * existing developerId and a role (defaults to CONTRIBUTOR). An explicit
+     * null is rejected - send [] for no members.
+     */
+    private List<ProjectMemberRequestDTO> members = new ArrayList<>();
 
     public CreateProjectRequestDTO() {}
 
@@ -71,5 +80,13 @@ public class CreateProjectRequestDTO {
 
     public void setSkillIds(List<Long> skillIds) {
         this.skillIds = skillIds;
+    }
+
+    public List<ProjectMemberRequestDTO> getMembers() {
+        return members;
+    }
+
+    public void setMembers(List<ProjectMemberRequestDTO> members) {
+        this.members = members;
     }
 }

@@ -12,9 +12,11 @@ import java.util.List;
  * Response contract for Project: used for single-object AND list endpoints.
  *
  * Related records are represented by bounded summaries:
- *   owner     → DeveloperSummaryDTO { id, name }
- *   techStack → List<SkillResponseDTO> { id, name, category }
- * ProjectMember rows are not exposed as an entity graph; only their count.
+ *   owner     -> DeveloperSummaryDTO { id, name }
+ *   techStack -> List<SkillResponseDTO> { id, name, category }
+ *   members   -> List<ProjectMemberResponseDTO> { developerId, name, role, joinedAt }
+ * ProjectMember rows are exposed as small summaries, never as an entity graph;
+ * memberCount is kept as a convenience equal to members.size().
  */
 public class ProjectResponseDTO {
 
@@ -24,6 +26,7 @@ public class ProjectResponseDTO {
     private String githubUrl;
     private DeveloperSummaryDTO owner;
     private List<SkillResponseDTO> techStack;
+    private List<ProjectMemberResponseDTO> members;
     private int memberCount;
     private LocalDateTime createdAt;
 
@@ -48,7 +51,18 @@ public class ProjectResponseDTO {
             dto.techStack = List.of();
         }
 
-        dto.memberCount = project.getMembers() == null ? 0 : project.getMembers().size();
+        if (project.getMembers() != null) {
+            dto.members = project.getMembers()
+                    .stream()
+                    .sorted(Comparator.comparing(
+                            member -> member.getDeveloper() == null ? null : member.getDeveloper().getDeveloperId(),
+                            Comparator.nullsLast(Long::compareTo)))
+                    .map(ProjectMemberResponseDTO::from)
+                    .toList();
+        } else {
+            dto.members = List.of();
+        }
+        dto.memberCount = dto.members.size();
         dto.createdAt = project.getCreatedAt();
         return dto;
     }
@@ -99,6 +113,14 @@ public class ProjectResponseDTO {
 
     public void setTechStack(List<SkillResponseDTO> techStack) {
         this.techStack = techStack;
+    }
+
+    public List<ProjectMemberResponseDTO> getMembers() {
+        return members;
+    }
+
+    public void setMembers(List<ProjectMemberResponseDTO> members) {
+        this.members = members;
     }
 
     public int getMemberCount() {
