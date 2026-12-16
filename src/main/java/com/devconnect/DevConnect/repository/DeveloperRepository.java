@@ -16,7 +16,7 @@ public interface DeveloperRepository extends JpaRepository<Developer, Long> {
     // These are automatically available — no implementation needed:
     //
     // Developer save(Developer developer)        → INSERT or UPDATE
-    // Optional<Developer> getReferenceById(Long id)      → SELECT WHERE id = ?
+    // Optional<Developer> findById(Long id)      → SELECT WHERE id = ?
     // List<Developer> findAll()                  → SELECT * FROM developers
     // Page<Developer> findAll(Pageable pageable) → paginated SELECT
     // void deleteById(Long id)                   → DELETE WHERE id = ?
@@ -36,30 +36,49 @@ public interface DeveloperRepository extends JpaRepository<Developer, Long> {
     Optional<Developer> findByEmail(String email);
 
     /**
-    * SELECT COUNT(*) FROM developers WHERE email = ? OR phone_number = ?
+     * SELECT COUNT(*) FROM developers WHERE email = ? OR phone_number = ?
+     * Used by create to reject a duplicate profile (HTTP 409).
      */
-    public boolean existsByEmailOrPhoneNumber(String email, String phoneNumber);
+    boolean existsByEmailOrPhoneNumber(String email, String phoneNumber);
 
+    /**
+     * Duplicate check for PUT / PATCH: is any OTHER developer already using
+     * this email or this phone number?
+     *
+     * Written as explicit JPQL instead of a derived name such as
+     * existsByEmailOrPhoneNumberAndDeveloperIdNot because the derived form
+     * groups as `email = ? OR (phone = ? AND id <> ?)` — AND binds tighter
+     * than OR — which would let a duplicate email slip through. The brackets
+     * below make the intent explicit.
+     */
+    @Query("""
+            SELECT COUNT(d) FROM Developer d
+            WHERE d.developerId <> :developerId
+              AND (LOWER(d.email) = LOWER(:email) OR d.phoneNumber = :phoneNumber)
+            """)
+    long countOtherDevelopersWithEmailOrPhone(
+            @Param("email") String email,
+            @Param("phoneNumber") String phoneNumber,
+            @Param("developerId") Long developerId);
 
     /**
      * Custom JPQL query for skill-based search.
-     * JPQL (Java Persistence Query Language) uses entity class names and field names,
-     * not table/column names.
+     * JPQL (Java Persistence Query Language) uses entity class names and field
+     * names, not table/column names.
      *
-     * This query:
-     *   - Selects distinct Developer objects
-     *   - Joins on the skills collection
-     *   - Filters where skill name matches (case insensitive)
+     * The starter compared the Skill entity itself to a string
+     * (`LOWER(s) = LOWER(:skillName)`), which is not a valid path expression.
+     * The comparison has to be on the skill's `name` property.
+     *
+     * DISTINCT is required because the M:N join produces one row per matching
+     * skill, and a developer with the same skill twice would otherwise appear
+     * twice in the response.
      */
-    @Query("SELECT DISTINCT d FROM Developer d JOIN d.skills s WHERE LOWER(s) = LOWER(:skillName)")
-    public List<Developer> getDeveloperBySkill(@Param("skillName") String skill);
-
-    /**
-     * Native SQL query (using actual table/column names, not entity names).
-     * Use when JPQL can't express what you need.
-     */
-    @Query(value = "SELECT COUNT(*) FROM developers WHERE email = :email AND " +
-            "phone_number = :phoneNumber", nativeQuery = true)
-    Optional<Developer> findByEmailAndPhoneNumber(String email, String phoneNumber);
+    @Query("""
+            SELECT DISTINCT d FROM Developer d
+            JOIN d.skills s
+            WHERE LOWER(s.name) = LOWER(:skillName)
+            """)
+    List<Developer> getDeveloperBySkill(@Param("skillName") String skillName);
 
 }
