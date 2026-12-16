@@ -1,22 +1,32 @@
 package com.devconnect.DevConnect.dto.developer;
 
+import com.devconnect.DevConnect.dto.skill.SkillResponseDTO;
 import com.devconnect.DevConnect.model.Developer;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
 
+/**
+ * Response contract for Developer: used for single-object AND list endpoints.
+ * The two contracts are identical (same fields per developer), so one DTO is
+ * reused for both.
+ *
+ * Server-managed fields (id, createdAt, updatedAt, activeProjectCount) are
+ * read-only for clients.
+ */
 public class DeveloperResponseDTO {
 
     private Long id;
     private String name;
     private String email;
+    private String phoneNumber;
     private String bio;
     private Double yearsOfExperience;
     private String githubUrl;
     private String linkedinUrl;
-    private List<String> skills;    // Flattened from Set<Skill> — client gets names only
-    private int activeProjectCount; // Computed field — not a column in the developer table
+    private List<SkillResponseDTO> skills; // bounded skill summaries (id, name, category)
+    private int activeProjectCount;        // computed from the owned projects relationship
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -27,26 +37,24 @@ public class DeveloperResponseDTO {
         response.id = developer.getDeveloperId();
         response.name = developer.getName();
         response.email = developer.getEmail();
+        response.phoneNumber = developer.getPhoneNumber();
         response.bio = developer.getBio();
         response.yearsOfExperience = developer.getYearsOfExperience();
         response.githubUrl = developer.getGitHubURL();
         response.linkedinUrl = developer.getLinkedInURL();
 
-        // Map the Set<Skill> to a List<String> of skill names
-        // The null check guards against lazy-loading scenarios where skills
-        // might not have been fetched from the database yet.
         if (developer.getSkills() != null) {
             response.skills = developer.getSkills()
                     .stream()
-                    .map(skill -> skill.getName())
-                    .sorted()
-                    .collect(Collectors.toList());
+                    .map(SkillResponseDTO::from)
+                    .sorted(Comparator.comparing(SkillResponseDTO::getName,
+                            Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                    .toList();
         } else {
             response.skills = List.of();
         }
 
         response.activeProjectCount = developer.getActiveProjectCount();
-
         response.createdAt = developer.getCreatedAt();
         response.updatedAt = developer.getUpdatedAt();
 
@@ -75,6 +83,14 @@ public class DeveloperResponseDTO {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getPhoneNumber() {
+        return phoneNumber;
+    }
+
+    public void setPhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
     }
 
     public String getBio() {
@@ -109,11 +125,11 @@ public class DeveloperResponseDTO {
         this.linkedinUrl = linkedinUrl;
     }
 
-    public List<String> getSkills() {
+    public List<SkillResponseDTO> getSkills() {
         return skills;
     }
 
-    public void setSkills(List<String> skills) {
+    public void setSkills(List<SkillResponseDTO> skills) {
         this.skills = skills;
     }
 

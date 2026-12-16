@@ -3,6 +3,12 @@ package com.devconnect.DevConnect.dto.developer;
 import jakarta.validation.constraints.*;
 import org.hibernate.validator.constraints.URL;
 
+import java.util.List;
+
+/**
+ * Request body for POST /api/v1/developers.
+ * Server-managed values (id, createdAt, updatedAt) are intentionally absent.
+ */
 public class CreateDeveloperRequestDTO {
 
     @NotBlank(message = "Name is required and must not be blank")
@@ -36,6 +42,12 @@ public class CreateDeveloperRequestDTO {
     @Min(value = 0, message = "Years of experience cannot be negative")
     @Max(value = 60, message = "Years of experience cannot exceed 60")
     private Double yearsOfExperience;
+
+    /**
+     * Optional skill IDs (from GET /api/v1/skills). Each ID is resolved through
+     * SkillRepository before the relationship is assigned; unknown IDs yield 404.
+     */
+    private List<Long> skillIds;
 
     public CreateDeveloperRequestDTO() {}
 
@@ -94,5 +106,13 @@ public class CreateDeveloperRequestDTO {
 
     public void setYearsOfExperience(Double yearsOfExperience) {
         this.yearsOfExperience = yearsOfExperience;
+    }
+
+    public List<Long> getSkillIds() {
+        return skillIds;
+    }
+
+    public void setSkillIds(List<Long> skillIds) {
+        this.skillIds = skillIds;
     }
 }
