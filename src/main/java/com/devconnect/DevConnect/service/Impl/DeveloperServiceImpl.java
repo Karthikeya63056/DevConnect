@@ -5,6 +5,7 @@ import com.devconnect.DevConnect.dto.developer.DeveloperResponseDTO;
 import com.devconnect.DevConnect.dto.developer.PatchDeveloperRequestDTO;
 import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequestDTO;
 import com.devconnect.DevConnect.exception.DuplicateResourceException;
+import com.devconnect.DevConnect.exception.RequestValidationException;
 import com.devconnect.DevConnect.exception.ResourceNotFoundException;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
@@ -47,7 +48,10 @@ public class DeveloperServiceImpl implements DeveloperService {
 
     @Override
     public List<DeveloperResponseDTO> getDevelopersBySkill(String skill) {
-        return developerRepository.getDeveloperBySkill(skill)
+        if (skill == null || skill.isBlank()) {
+            throw new RequestValidationException("skill must not be blank");
+        }
+        return developerRepository.getDeveloperBySkill(skill.trim())
                 .stream()
                 .map(DeveloperResponseDTO::from)
                 .toList();
@@ -56,7 +60,7 @@ public class DeveloperServiceImpl implements DeveloperService {
     @Override
     @Transactional
     public DeveloperResponseDTO createDeveloper(CreateDeveloperRequestDTO dto) {
-        if (developerRepository.existsByEmailOrPhoneNumber(dto.getEmail(), dto.getPhoneNumber())) {
+        if (developerRepository.existsByEmailIgnoreCaseOrPhoneNumber(dto.getEmail(), dto.getPhoneNumber())) {
             throw new DuplicateResourceException("Developer",
                     "email '" + dto.getEmail() + "' or phone number '" + dto.getPhoneNumber() + "'");
         }

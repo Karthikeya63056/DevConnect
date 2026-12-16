@@ -20,6 +20,7 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             SELECT DISTINCT p FROM Project p
             JOIN p.techStack s
             WHERE LOWER(s.name) = LOWER(:skillName)
+            ORDER BY p.projectId
             """)
     List<Project> getProjectsBySkill(@Param("skillName") String skillName);
 

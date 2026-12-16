@@ -6,10 +6,10 @@ import com.devconnect.DevConnect.dto.developer.PatchDeveloperRequestDTO;
 import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequestDTO;
 import com.devconnect.DevConnect.service.DeveloperService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
 import java.util.List;
 
 /**
@@ -46,12 +46,16 @@ public class DeveloperController {
         return developerService.getDevelopersBySkill(skill);
     }
 
-    /** Create a developer. 201 on success, 409 on duplicate email or phone. */
+    /**
+     * Create a developer. 201 + Location header on success, 409 on duplicate
+     * email or phone. Unknown JSON fields (including server-managed id /
+     * createdAt / updatedAt) are rejected with 400.
+     */
     @PostMapping
     public ResponseEntity<DeveloperResponseDTO> createDeveloper(
             @Valid @RequestBody CreateDeveloperRequestDTO createDeveloperRequestDTO) {
         DeveloperResponseDTO created = developerService.createDeveloper(createDeveloperRequestDTO);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        return ResponseEntity.created(URI.create("/api/v1/developers/" + created.getId())).body(created);
     }
 
     /** Full update (PUT). 200 on success, 404 if unknown, 409 on duplicate email or phone. */
@@ -62,7 +66,10 @@ public class DeveloperController {
         return developerService.replaceDeveloper(id, updateDeveloperRequestDTO);
     }
 
-    /** Partial update (PATCH). Omitted / null fields stay unchanged. */
+    /**
+     * Partial update (PATCH). Omitted fields stay unchanged; explicit null
+     * clears optional nullable fields and is rejected for required fields.
+     */
     @PatchMapping("/{id}")
     public DeveloperResponseDTO updateDeveloper(
             @PathVariable Long id,

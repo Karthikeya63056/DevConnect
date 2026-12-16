@@ -6,10 +6,10 @@ import com.devconnect.DevConnect.dto.project.ProjectResponseDTO;
 import com.devconnect.DevConnect.dto.project.UpdateProjectRequestDTO;
 import com.devconnect.DevConnect.service.ProjectService;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
 import java.util.List;
 
 /**
@@ -56,12 +56,15 @@ public class ProjectController {
         return projectService.getProjectsByDeveloperId(id);
     }
 
-    /** Create a project. 201 on success, 404 if ownerId or a skillId is unknown. */
+    /**
+     * Create a project with an optional member list. 201 + Location header on
+     * success, 404 if ownerId, a skillId or a member developerId is unknown.
+     */
     @PostMapping
     public ResponseEntity<ProjectResponseDTO> createProject(
             @Valid @RequestBody CreateProjectRequestDTO createProjectRequestDTO) {
         ProjectResponseDTO created = projectService.createProject(createProjectRequestDTO);
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        return ResponseEntity.created(URI.create("/api/v1/projects/" + created.getProjectId())).body(created);
     }
 
     /** Full update (PUT). 200 on success, 404 if project, owner or a skill is unknown. */
@@ -72,7 +75,11 @@ public class ProjectController {
         return projectService.replaceProject(id, updateProjectRequestDTO);
     }
 
-    /** Partial update (PATCH). Omitted / null fields stay unchanged. */
+    /**
+     * Partial update (PATCH). Omitted fields stay unchanged; explicit null
+     * clears githubUrl and is rejected for required fields and collections.
+     * A supplied members list replaces the whole membership list.
+     */
     @PatchMapping("/{id}")
     public ProjectResponseDTO updateProject(
             @PathVariable Long id,

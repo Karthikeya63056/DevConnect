@@ -1,6 +1,7 @@
 package com.devconnect.DevConnect.service.Impl;
 
 import com.devconnect.DevConnect.dto.skill.SkillResponseDTO;
+import com.devconnect.DevConnect.exception.RequestValidationException;
 import com.devconnect.DevConnect.exception.ResourceNotFoundException;
 import com.devconnect.DevConnect.model.Skill;
 import com.devconnect.DevConnect.repository.SkillRepository;
@@ -12,7 +13,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 @Service
@@ -48,11 +48,20 @@ public class SkillServiceImpl implements SkillService {
             return new ArrayList<>();
         }
 
-        // Collapse duplicates so the same skill is never linked twice.
-        List<Long> requestedIds = skillIds.stream()
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
+        // Reject malformed lists instead of silently dropping entries:
+        // null entries and non-positive IDs are a client mistake (400), and
+        // duplicate IDs are rejected rather than collapsed (400).
+        for (Long id : skillIds) {
+            if (id == null || id <= 0) {
+                throw new RequestValidationException(
+                        "skillIds must be an array of positive skill IDs; use [] to clear");
+            }
+        }
+        Set<Long> uniqueIds = new HashSet<>(skillIds);
+        if (uniqueIds.size() != skillIds.size()) {
+            throw new RequestValidationException("skillIds must not contain duplicates");
+        }
+        List<Long> requestedIds = new ArrayList<>(skillIds);
 
         List<Skill> found = skillRepository.findAllById(requestedIds);
 

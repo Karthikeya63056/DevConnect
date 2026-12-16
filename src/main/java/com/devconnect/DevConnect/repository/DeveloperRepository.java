@@ -36,10 +36,11 @@ public interface DeveloperRepository extends JpaRepository<Developer, Long> {
     Optional<Developer> findByEmail(String email);
 
     /**
-     * SELECT COUNT(*) FROM developers WHERE email = ? OR phone_number = ?
-     * Used by create to reject a duplicate profile (HTTP 409).
+     * SELECT COUNT(*) FROM developers WHERE LOWER(email) = LOWER(?) OR phone_number = ?
+     * Used by create to reject a duplicate profile (HTTP 409). Email is
+     * compared case-insensitively because addresses are stored lowercased.
      */
-    boolean existsByEmailOrPhoneNumber(String email, String phoneNumber);
+    boolean existsByEmailIgnoreCaseOrPhoneNumber(String email, String phoneNumber);
 
     /**
      * Duplicate check for PUT / PATCH: is any OTHER developer already using
@@ -78,6 +79,7 @@ public interface DeveloperRepository extends JpaRepository<Developer, Long> {
             SELECT DISTINCT d FROM Developer d
             JOIN d.skills s
             WHERE LOWER(s.name) = LOWER(:skillName)
+            ORDER BY d.developerId
             """)
     List<Developer> getDeveloperBySkill(@Param("skillName") String skillName);
 

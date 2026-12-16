@@ -4,6 +4,7 @@ import com.devconnect.DevConnect.dto.project.CreateProjectRequestDTO;
 import com.devconnect.DevConnect.dto.project.PatchProjectRequestDTO;
 import com.devconnect.DevConnect.dto.project.ProjectResponseDTO;
 import com.devconnect.DevConnect.dto.project.UpdateProjectRequestDTO;
+import com.devconnect.DevConnect.exception.RequestValidationException;
 import com.devconnect.DevConnect.exception.ResourceNotFoundException;
 import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.Project;
@@ -52,7 +53,10 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public List<ProjectResponseDTO> getProjectsBySkill(String skill) {
-        return projectRepository.getProjectsBySkill(skill)
+        if (skill == null || skill.isBlank()) {
+            throw new RequestValidationException("skill must not be blank");
+        }
+        return projectRepository.getProjectsBySkill(skill.trim())
                 .stream()
                 .map(ProjectResponseDTO::from)
                 .toList();
