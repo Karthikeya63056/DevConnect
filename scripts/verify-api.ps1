@@ -9,7 +9,9 @@ function Call($method, $path, $body = $null) {
     $r = Invoke-WebRequest @params
     $json = $null
     if ($r.Content) { try { $json = $r.Content | ConvertFrom-Json } catch {} }
-    [pscustomobject]@{ Status = [int]$r.StatusCode; Body = $json; Raw = $r.Content }
+    $location = $null
+    try { $location = @($r.Headers['Location'])[0] } catch {}
+    [pscustomobject]@{ Status = [int]$r.StatusCode; Body = $json; Raw = $r.Content; Location = $location }
 }
 function Check($name, $cond, $detail = '') {
     if ($cond) { $script:passes++; Write-Host "PASS  $name" }
@@ -37,6 +39,7 @@ $aarav = @{
 $r = Call POST '/api/v1/developers' $aarav
 Check 'POST /developers -> 201' ($r.Status -eq 201) $r.Raw
 $dev1 = $r.Body.id
+Check 'POST /developers -> Location header points at new resource' ($r.Location -eq "/api/v1/developers/$dev1") "Location=$($r.Location)"
 Check 'POST /developers -> id/createdAt/updatedAt returned' ($dev1 -and $r.Body.createdAt -and $r.Body.updatedAt) $r.Raw
 Check 'POST /developers -> 3 skill summaries, no recursive fields' (@($r.Body.skills).Count -eq 3 -and $null -eq $r.Body.skills[0].developers) $r.Raw
 Check 'POST /developers -> activeProjectCount = 0' ($r.Body.activeProjectCount -eq 0) $r.Raw
@@ -110,10 +113,31 @@ $r = Call PATCH "/api/v1/developers/$dev1" @{ skillIds = @($skillId['Java'], $sk
 Check 'PATCH {skillIds} -> skills replaced, no duplicates' ((Names $r.Body.skills) -join ',' -eq 'Java,PostgreSQL,Spring Boot') ((Names $r.Body.skills) -join ',')
 Check 'PATCH {skillIds} -> other fields untouched (yearsOfExperience 4.5)' ($r.Body.yearsOfExperience -eq 4.5) $r.Raw
 
-$r = Call PATCH "/api/v1/developers/$dev1" @{ bio = 'x'; name = $null }
-Check 'PATCH explicit null -> stays 200' ($r.Status -eq 200) $r.Raw
+# PATCH: explicit null for a required field is rejected, and the rest of the
+# same request must not be applied (atomic rejection).
+$beforeNull = (Call GET "/api/v1/developers/$dev1").Body
+$r = Call PATCH "/api/v1/developers/$dev1" @{ bio = 'should not be applied'; name = $null }
+Check 'PATCH explicit null required field -> 400' ($r.Status -eq 400) $r.Raw
 $r2 = Call GET "/api/v1/developers/$dev1"
-Check 'PATCH explicit null -> field unchanged' ($r2.Body.name -eq 'Aarav Sharma') $r2.Raw
+Check 'PATCH rejected atomically -> name and bio unchanged' ($r2.Body.name -eq $beforeNull.name -and $r2.Body.bio -eq $beforeNull.bio) $r2.Raw
+
+# PATCH: explicit null clears the optional nullable fields.
+$r = Call PATCH "/api/v1/developers/$dev1" @{ githubUrl = $null; linkedInUrl = $null; yearsOfExperience = $null }
+Check 'PATCH explicit null optional fields -> 200, cleared' (
+    $r.Status -eq 200 -and $null -eq $r.Body.githubUrl -and
+    $null -eq $r.Body.linkedInUrl -and $null -eq $r.Body.yearsOfExperience) $r.Raw
+$r = Call PATCH "/api/v1/developers/$dev1" @{
+    githubUrl = 'https://github.com/aarav-sharma'
+    linkedInUrl = 'https://www.linkedin.com/in/aarav-sharma'
+    yearsOfExperience = 4.5
+}
+Check 'PATCH restore optional fields -> 200' ($r.Status -eq 200 -and $r.Body.yearsOfExperience -eq 4.5) $r.Raw
+
+$r = Call PATCH "/api/v1/developers/$dev1" @{ skillIds = $null }
+Check 'PATCH explicit null skillIds -> 400 (use [] to clear)' ($r.Status -eq 400) $r.Raw
+
+$r = Call PATCH "/api/v1/developers/$dev1" @{ nickname = 'Aarav' }
+Check 'PATCH unknown field -> 400 (rejected, not ignored)' ($r.Status -eq 400) $r.Raw
 
 $r = Call PATCH "/api/v1/developers/$dev2" @{ email = 'aarav.sharma@example.com' }
 Check 'PATCH /developers/{id} taken email -> 409' ($r.Status -eq 409) $r.Raw
@@ -136,9 +160,10 @@ $p1 = @{ projectTitle = 'DevConnect API'; description = 'Developer collaboration
 $r = Call POST '/api/v1/projects' $p1
 Check 'POST /projects -> 201' ($r.Status -eq 201) $r.Raw
 $proj1 = $r.Body.projectId
+Check 'POST /projects -> Location header points at new resource' ($r.Location -eq "/api/v1/projects/$proj1") "Location=$($r.Location)"
 Check 'POST /projects -> owner summary only (id, name)' ($r.Body.owner.id -eq $dev1 -and $r.Body.owner.name -eq 'Aarav Sharma' -and $null -eq $r.Body.owner.email) $r.Raw
 Check 'POST /projects -> 3 techStack entries, memberCount 0, createdAt set' (@($r.Body.techStack).Count -eq 3 -and $r.Body.memberCount -eq 0 -and $r.Body.createdAt) $r.Raw
-Check 'POST /projects -> no members/entity graph in response' ($null -eq $r.Body.members) $r.Raw
+Check 'POST /projects -> empty members array (no entity graph)' (@($r.Body.members).Count -eq 0) $r.Raw
 Write-Host "      projectId = $proj1"
 
 $p2 = @{ projectTitle = 'DevConnect CLI'; description = 'Command line client for DevConnect.'; ownerId = $dev1; skillIds = @($skillId['Python']) }
@@ -153,6 +178,10 @@ $r = Call POST '/api/v1/projects' @{ projectTitle = 'Bad Skill'; description = '
 Check 'POST /projects unknown skill -> 404' ($r.Status -eq 404) $r.Raw
 $r = Call POST '/api/v1/projects' @{ projectTitle = ''; description = ''; ownerId = $null }
 Check 'POST /projects invalid body -> 400' ($r.Status -eq 400) $r.Raw
+$r = Call POST '/api/v1/projects' @{ projectTitle = 'Null members'; description = 'x'; ownerId = $dev1; members = $null }
+Check 'POST /projects members:null -> 400 (use [])' ($r.Status -eq 400) $r.Raw
+$r = Call POST '/api/v1/projects' @{ projectTitle = 'Typo'; description = 'x'; ownerId = $dev1; deadline = 'tomorrow' }
+Check 'POST /projects unknown field -> 400' ($r.Status -eq 400) $r.Raw
 
 $r = Call GET '/api/v1/projects'
 Check 'GET /projects -> 200, 2 projects' ($r.Status -eq 200 -and @($r.Body).Count -eq 2) $r.Raw
@@ -198,6 +227,43 @@ $r = Call GET "/api/v1/projects/developers/$dev2"
 Check 'GET /projects/developers/{id2} -> 200 []' ($r.Status -eq 200 -and @($r.Body).Count -eq 0) $r.Raw
 $r = Call GET '/api/v1/projects/developers/999999'
 Check 'GET /projects/developers/999999 -> 404' ($r.Status -eq 404) $r.Raw
+
+# Membership management: members: [{ developerId, role }] replaces the list.
+$r = Call PATCH "/api/v1/projects/$proj2" @{ members = @(
+    @{ developerId = $dev2; role = 'CONTRIBUTOR' },
+    @{ developerId = $dev1; role = 'MENTOR' }
+) }
+Check 'PATCH {members} -> 200, two memberships returned' ($r.Status -eq 200 -and @($r.Body.members).Count -eq 2 -and $r.Body.memberCount -eq 2) $r.Raw
+$meeraMember = @($r.Body.members | Where-Object { $_.developerId -eq $dev2 })[0]
+Check 'PATCH {members} -> member summary (id/name/role/joinedAt)' (
+    $meeraMember.name -eq 'Meera Iyer' -and $meeraMember.role -eq 'CONTRIBUTOR' -and $meeraMember.joinedAt) $r.Raw
+$meeraJoinedAt = $meeraMember.joinedAt
+
+$r = Call PATCH "/api/v1/projects/$proj2" @{ members = @(
+    @{ developerId = $dev2; role = 'ADMIN' },
+    @{ developerId = $dev1; role = 'MENTOR' }
+) }
+$meeraMember = @($r.Body.members | Where-Object { $_.developerId -eq $dev2 })[0]
+Check 'PATCH role change -> keeps original joinedAt' ($r.Status -eq 200 -and $meeraMember.role -eq 'ADMIN' -and $meeraMember.joinedAt -eq $meeraJoinedAt) "before=$meeraJoinedAt after=$($meeraMember.joinedAt)"
+
+$r = Call PATCH "/api/v1/projects/$proj2" @{ members = @(
+    @{ developerId = $dev2; role = 'ADMIN' },
+    @{ developerId = $dev2; role = 'MENTOR' }
+) }
+Check 'PATCH duplicate member -> 409' ($r.Status -eq 409) $r.Raw
+$r = Call PATCH "/api/v1/projects/$proj2" @{ members = @(@{ developerId = 999999; role = 'ADMIN' }) }
+Check 'PATCH unknown member developerId -> 404' ($r.Status -eq 404) $r.Raw
+$r = Call PATCH "/api/v1/projects/$proj2" @{ members = $null }
+Check 'PATCH members:null -> 400 (use [])' ($r.Status -eq 400) $r.Raw
+
+# The owner is also a member of proj2, but the developer-projects query must
+# still return each project once (DISTINCT).
+$r = Call GET "/api/v1/projects/developers/$dev1"
+$ids = @($r.Body | ForEach-Object { $_.projectId })
+Check 'Owner also member -> no duplicate projects' ($r.Status -eq 200 -and $ids.Count -eq 2 -and ($ids | Select-Object -Unique).Count -eq 2) "ids=$($ids -join ',')"
+
+$r = Call PATCH "/api/v1/projects/$proj2" @{ members = @() }
+Check 'PATCH members:[] -> memberships cleared' ($r.Status -eq 200 -and @($r.Body.members).Count -eq 0 -and $r.Body.memberCount -eq 0) $r.Raw
 
 $r = Call GET "/api/v1/developers/$dev1"
 Check 'Developer activeProjectCount = 2 after creating 2 projects' ($r.Body.activeProjectCount -eq 2) $r.Raw
